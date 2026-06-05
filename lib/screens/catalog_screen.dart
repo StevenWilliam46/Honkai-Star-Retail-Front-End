@@ -68,7 +68,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
             sliver: SliverGrid(
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
-                childAspectRatio: 0.7,
+                childAspectRatio: 0.75,
                 crossAxisSpacing: 16,
                 mainAxisSpacing: 16,
               ),
@@ -116,6 +116,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 
   Widget _buildProductCard(Resource resource, CartService cartService) {
+    final isOutOfStock = resource.stock <= 0;
+    final isLowStock = resource.stock > 0 && resource.stock <= 5;
+
     return GestureDetector(
       onTap: () {
         _showProductDetails(context, resource, cartService);
@@ -125,27 +128,89 @@ class _CatalogScreenState extends State<CatalogScreen> {
           color: AppTheme.cardBg,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: AppTheme.primary.withAlpha((0.2 * 255).round()),
+            color: isOutOfStock
+                ? AppTheme.error.withAlpha((0.3 * 255).round())
+                : AppTheme.primary.withAlpha((0.2 * 255).round()),
           ),
           boxShadow: [AppTheme.shadowMd],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Image
-            Container(
-              height: 120,
-              decoration: BoxDecoration(
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(16),
-                  topRight: Radius.circular(16),
+            // Image with Stock Badge
+            Stack(
+              children: [
+                Container(
+                  height: 120,
+                  decoration: BoxDecoration(
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(16),
+                      topRight: Radius.circular(16),
+                    ),
+                    image: DecorationImage(
+                      image: NetworkImage(resource.image),
+                      fit: BoxFit.cover,
+                      onError: (exception, stackTrace) {},
+                    ),
+                    color: AppTheme.background,
+                  ),
+                  child: isOutOfStock
+                      ? Container(
+                          decoration: BoxDecoration(
+                            color: Colors.black.withAlpha((0.6 * 255).round()),
+                            borderRadius: const BorderRadius.only(
+                              topLeft: Radius.circular(16),
+                              topRight: Radius.circular(16),
+                            ),
+                          ),
+                          child: const Center(
+                            child: Text(
+                              'OUT OF STOCK',
+                              style: TextStyle(
+                                color: AppTheme.error,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        )
+                      : null,
                 ),
-                image: DecorationImage(
-                  image: NetworkImage(resource.image),
-                  fit: BoxFit.cover,
-                  onError: (exception, stackTrace) {},
+                // Stock Badge
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: isOutOfStock
+                          ? AppTheme.error
+                          : (isLowStock ? Colors.orange : AppTheme.success),
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha((0.3 * 255).round()),
+                          blurRadius: 4,
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      isOutOfStock
+                          ? 'No Stock'
+                          : isLowStock
+                              ? 'Only ${resource.stock} left'
+                              : '${resource.stock} available',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
 
             // Content
@@ -175,39 +240,80 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       ),
                     ),
                     const Spacer(),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '${(resource.price ~/ 1000)}K',
-                          style: const TextStyle(
-                            color: AppTheme.accent,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14,
-                          ),
-                        ),
-                        if (resource.stock > 0)
-                          Text(
-                            '${resource.stock} left',
-                            style: const TextStyle(
-                              color: AppTheme.success,
-                              fontSize: 11,
-                            ),
-                          )
-                        else
-                          const Text(
-                            'Out of stock',
-                            style: TextStyle(
-                              color: AppTheme.error,
-                              fontSize: 11,
-                            ),
-                          ),
-                      ],
+                    // Price
+                    Text(
+                      '${(resource.price ~/ 1000)}K',
+                      style: const TextStyle(
+                        color: AppTheme.accent,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
+
+            // Quick Add to Cart Button
+            if (!isOutOfStock)
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 40,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      cartService.addToCart(resource, 1);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Row(
+                            children: [
+                              const Icon(
+                                Icons.check_circle,
+                                color: AppTheme.success,
+                              ),
+                              const SizedBox(width: 12),
+                              Text('${resource.name} added to cart'),
+                            ],
+                          ),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.add_shopping_cart, size: 16),
+                    label: const Text('Add'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.accent,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                  ),
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Container(
+                  width: double.infinity,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppTheme.error.withAlpha((0.2 * 255).round()),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Center(
+                    child: Text(
+                      'Out of Stock',
+                      style: TextStyle(
+                        color: AppTheme.error,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -266,7 +372,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
               Text(resource.description, style: AppTheme.bodyMedium),
               const SizedBox(height: 16),
 
-              // Price and Stock
+              // Price and Stock - ENHANCED
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -287,15 +393,27 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Available', style: AppTheme.bodySmall),
-                      Text(
-                        '${resource.stock} units',
-                        style: TextStyle(
+                      const Text('Stock Available', style: AppTheme.bodySmall),
+                      Container(
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
                           color: resource.stock > 0
-                              ? AppTheme.success
-                              : AppTheme.error,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 20,
+                              ? AppTheme.success.withAlpha((0.2 * 255).round())
+                              : AppTheme.error.withAlpha((0.2 * 255).round()),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          resource.stock > 0
+                              ? '${resource.stock} units'
+                              : 'Out of Stock',
+                          style: TextStyle(
+                            color: resource.stock > 0
+                                ? AppTheme.success
+                                : AppTheme.error,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                          ),
                         ),
                       ),
                     ],
@@ -310,6 +428,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
               TextField(
                 controller: quantityCtrl,
                 keyboardType: TextInputType.number,
+                enabled: resource.stock > 0,
                 onChanged: (value) {
                   setState(() {
                     if (value.isEmpty) {
@@ -347,7 +466,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 height: 52,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    gradient: quantityError == null
+                    gradient: quantityError == null && resource.stock > 0
                         ? AppTheme.primaryGradient
                         : LinearGradient(
                             colors: [
