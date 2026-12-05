@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../services/services.dart';
-import '../theme/app_theme.dart';
+
 import '../Admin/admin_Dashboard.dart';
-import '../Admin/AdminResource_form.dart';
+import '../Admin/admin_orders.dart';
+import '../services/services.dart';
+import '../widgets/widgets.dart';
 import 'profile_screen.dart';
 
 class AdminMenuScreen extends StatefulWidget {
@@ -14,81 +15,45 @@ class AdminMenuScreen extends StatefulWidget {
 }
 
 class _AdminMenuScreenState extends State<AdminMenuScreen> {
-  int _selectedIndex = 0;
+  int _index = 0;
 
-  late final List<Widget> _pages;
+  static const _pages = [
+    AdminDashboardScreen(),
+    AdminOrdersScreen(),
+    ProfileScreen(),
+  ];
 
   @override
   void initState() {
     super.initState();
-    _pages = const [AdminDashboardScreen(), ProfileScreen()];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ResourceService>().fetch();
+      final orders = context.read<OrderService>();
+      orders.fetch();
+      orders.fetchStats();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final authService = context.watch<AuthService>();
-
-    // Redirect if not admin
-    if (!authService.isAdmin) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        Navigator.of(context).pushReplacementNamed('/home');
-      });
-    }
+    final pending = context.select<OrderService, int>(
+      (s) => s.orders.where((o) => o.status == OrderStatus.pending).length,
+    );
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppTheme.background, Color(0xFF4A1166)],
-          ),
-        ),
-        child: _pages[_selectedIndex],
+      extendBody: true,
+      body: StarfieldBackground(
+        child: IndexedStack(index: _index, children: _pages),
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: AppTheme.cardBg,
-          border: Border(
-            top: BorderSide(color: AppTheme.primary.withOpacity(0.3)),
-          ),
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _selectedIndex,
-          onTap: (index) {
-            setState(() => _selectedIndex = index);
-          },
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          items: const [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.dashboard_outlined),
-              activeIcon: Icon(Icons.dashboard),
-              label: 'Dashboard',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline),
-              activeIcon: Icon(Icons.person),
-              label: 'Profile',
-            ),
-          ],
-          selectedItemColor: AppTheme.accent,
-          unselectedItemColor: AppTheme.textSecondary,
-        ),
+      bottomNavigationBar: HsrBottomNav(
+        currentIndex: _index,
+        onTap: (i) => setState(() => _index = i),
+        items: [
+          const HsrNavItem(Icons.warehouse_rounded, 'DEPOT'),
+          HsrNavItem(Icons.receipt_long_rounded, 'ORDERS', badge: pending),
+          const HsrNavItem(Icons.person_rounded, 'PROFILE'),
+        ],
       ),
-      floatingActionButton: _selectedIndex == 0
-          ? FloatingActionButton(
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => const AdminResourceFormScreen(),
-                  ),
-                );
-              },
-              backgroundColor: AppTheme.accent,
-              child: const Icon(Icons.add),
-            )
-          : null,
     );
   }
 }

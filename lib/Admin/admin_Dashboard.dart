@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../services/services.dart';
-import '../../widgets/widgets.dart';
-import '../../theme/app_theme.dart';
-import '../../models/models.dart';
+
+import '../services/services.dart';
+import '../theme/app_theme.dart';
+import '../widgets/widgets.dart';
 import 'AdminResource_form.dart';
 
+/// Admin dashboard: shop stats + product management.
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
 
@@ -16,25 +17,43 @@ class AdminDashboardScreen extends StatefulWidget {
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
+  String? _type;
 
-  String _formatPrice(double price) {
-    return price
-        .toStringAsFixed(0)
-        .replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (m) => '${m[1]}.',
-        );
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    final orders = context.read<OrderService>();
+    await Future.wait([
+      context.read<ResourceService>().fetch(),
+      orders.fetch(),
+      orders.fetchStats(),
+    ]);
+  }
+
+  Future<void> _openForm([Resource? r]) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => AdminResourceFormScreen(resource: r)),
+    );
+    if (mounted) context.read<OrderService>().fetchStats();
   }
 
   @override
   Widget build(BuildContext context) {
     final resourceService = context.watch<ResourceService>();
+    final stats = context.watch<OrderService>().stats;
     final all = resourceService.resources;
 
-    List<Resource> filtered = all;
+    var filtered = all;
+    if (_type != null) {
+      filtered = filtered.where((r) => r.type == _type).toList();
+    }
     if (_searchQuery.isNotEmpty) {
       final q = _searchQuery.toLowerCase();
-      filtered = all
+      filtered = filtered
           .where(
             (r) =>
                 r.name.toLowerCase().contains(q) ||
@@ -43,344 +62,200 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           .toList();
     }
 
-    return Scaffold(
-      body: StarfieldBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              // Header
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+    final lowStock = all.where((r) => r.stock <= 5).length;
+
+    return SafeArea(
+      bottom: false,
+      child: RefreshIndicator(
+        color: AppTheme.gold,
+        backgroundColor: AppTheme.panelHi,
+        onRefresh: _refresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+          children: [
+            PageTitle(
+              eyebrow: 'Conductor Panel',
+              title: 'Depot',
+              trailing: SizedBox(
+                width: 130,
+                height: 42,
+                child: GradientButton(
+                  text: 'ADD',
+                  height: 42,
+                  icon: Icons.add_rounded,
+                  style: HsrButtonStyle.gold,
+                  onPressed: () => _openForm(),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 1.75,
+              children: [
+                _StatCard(
+                  label: 'Revenue (completed)',
+                  value: formatRupiah(stats?.revenue ?? 0),
+                  icon: Icons.payments_rounded,
+                  color: AppTheme.rarity5,
+                ),
+                _StatCard(
+                  label: 'Total orders',
+                  value: '${stats?.totalOrders ?? 0}',
+                  sub: '${stats?.pendingOrders ?? 0} pending',
+                  icon: Icons.receipt_long_rounded,
+                  color: AppTheme.info,
+                ),
+                _StatCard(
+                  label: 'Products',
+                  value: '${all.length}',
+                  sub: '${all.where((r) => r.stock == 0).length} sold out',
+                  icon: Icons.inventory_2_rounded,
+                  color: AppTheme.rarity4,
+                ),
+                _StatCard(
+                  label: 'Low stock (≤5)',
+                  value: '$lowStock',
+                  sub: '${stats?.totalUsers ?? 0} customers',
+                  icon: Icons.warning_amber_rounded,
+                  color: lowStock > 0 ? AppTheme.warning : AppTheme.success,
+                ),
+              ],
+            ),
+            if (stats != null && stats.topProducts.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              const SectionHeader(title: 'Best Sellers'),
+              const SizedBox(height: 12),
+              HsrPanel(
+                padding: const EdgeInsets.all(16),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        ShaderMask(
-                          shaderCallback: (b) =>
-                              AppTheme.primaryGradient.createShader(b),
-                          child: const Text(
-                            'MANAGE',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 3,
-                            ),
-                          ),
-                        ),
-                        const Spacer(),
-                        GestureDetector(
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const AdminResourceFormScreen(),
-                            ),
-                          ),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              gradient: AppTheme.primaryGradient,
-                              borderRadius: BorderRadius.circular(10),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppTheme.accent.withOpacity(0.4),
-                                  blurRadius: 12,
-                                ),
-                              ],
-                            ),
-                            child: const Row(
-                              children: [
-                                Icon(
-                                  Icons.add_rounded,
-                                  color: Colors.white,
-                                  size: 16,
-                                ),
-                                SizedBox(width: 4),
-                                Text(
-                                  'ADD',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${all.length} resources in database',
-                      style: const TextStyle(
-                        color: AppTheme.textSecondary,
-                        fontSize: 12,
+                    for (final (i, p) in stats.topProducts.indexed)
+                      _TopProductBar(
+                        rank: i + 1,
+                        name: p.name,
+                        quantity: p.quantity,
+                        maxQuantity: stats.topProducts.first.quantity,
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    // Stats row
-                    Row(
-                      children: [
-                        _StatCard(
-                          label: 'Total Items',
-                          value: '${all.length}',
-                          icon: Icons.inventory_2_rounded,
-                          color: AppTheme.accent,
-                        ),
-                        const SizedBox(width: 10),
-                        _StatCard(
-                          label: 'In Stock',
-                          value: '${all.where((r) => r.stock > 0).length}',
-                          icon: Icons.check_circle_rounded,
-                          color: AppTheme.successColor,
-                        ),
-                        const SizedBox(width: 10),
-                        _StatCard(
-                          label: 'Out of Stock',
-                          value: '${all.where((r) => r.stock == 0).length}',
-                          icon: Icons.cancel_rounded,
-                          color: AppTheme.errorColor,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    // Search
-                    TextField(
-                      controller: _searchController,
-                      style: const TextStyle(
-                        color: AppTheme.textPrimary,
-                        fontSize: 14,
-                      ),
-                      onChanged: (v) => setState(() => _searchQuery = v),
-                      decoration: InputDecoration(
-                        hintText: 'Search resources...',
-                        prefixIcon: const Icon(
-                          Icons.search_rounded,
-                          color: AppTheme.textMuted,
-                        ),
-                        suffixIcon: _searchQuery.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(
-                                  Icons.clear_rounded,
-                                  color: AppTheme.textMuted,
-                                  size: 18,
-                                ),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  setState(() => _searchQuery = '');
-                                },
-                              )
-                            : null,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
                   ],
                 ),
               ),
-
-              // List
-              Expanded(
-                child: filtered.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'No resources found',
-                          style: TextStyle(color: AppTheme.textSecondary),
-                        ),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        itemCount: filtered.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (_, i) {
-                          final r = filtered[i];
-                          return GlowCard(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              children: [
-                                // Image
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Image.network(
-                                    r.image,
-                                    width: 60,
-                                    height: 60,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => Container(
-                                      width: 60,
-                                      height: 60,
-                                      color: AppTheme.cardBorder,
-                                      child: const Icon(
-                                        Icons.image_outlined,
-                                        color: AppTheme.textMuted,
-                                        size: 24,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        r.name,
-                                        style: const TextStyle(
-                                          color: AppTheme.textPrimary,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 3),
-                                      Row(
-                                        children: [
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                              vertical: 2,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: AppTheme.accent
-                                                  .withOpacity(0.15),
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
-                                            ),
-                                            child: Text(
-                                              r.type,
-                                              style: const TextStyle(
-                                                color: AppTheme.accentGlow,
-                                                fontSize: 9,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            'Stock: ${r.stock}',
-                                            style: TextStyle(
-                                              color: r.stock > 0
-                                                  ? AppTheme.successColor
-                                                  : AppTheme.errorColor,
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        'Rp ${_formatPrice(r.price)}',
-                                        style: const TextStyle(
-                                          color: AppTheme.accentGlow,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                // Actions
-                                Row(
-                                  children: [
-                                    IconButton(
-                                      onPressed: () {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) =>
-                                                AdminResourceFormScreen(
-                                                  resource: r,
-                                                ),
-                                          ),
-                                        );
-                                      },
-                                      icon: const Icon(
-                                        Icons.edit_rounded,
-                                        color: AppTheme.accent,
-                                        size: 18,
-                                      ),
-                                      visualDensity: VisualDensity.compact,
-                                    ),
-                                    IconButton(
-                                      onPressed: () => _showDeleteDialog(
-                                        context,
-                                        r,
-                                        resourceService,
-                                      ),
-                                      icon: const Icon(
-                                        Icons.delete_rounded,
-                                        color: AppTheme.errorColor,
-                                        size: 18,
-                                      ),
-                                      visualDensity: VisualDensity.compact,
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          );
+            ],
+            const SizedBox(height: 24),
+            SectionHeader(
+              title: 'Product List',
+              subtitle: '${filtered.length} of ${all.length} products',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _searchController,
+              cursorColor: AppTheme.gold,
+              onChanged: (v) => setState(() => _searchQuery = v.trim()),
+              decoration: InputDecoration(
+                hintText: 'Search products...',
+                prefixIcon: const Icon(Icons.search_rounded),
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                suffixIcon: _searchQuery.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
                         },
                       ),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 12),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  TypeFilterChip(
+                    label: 'All',
+                    isSelected: _type == null,
+                    onTap: () => setState(() => _type = null),
+                  ),
+                  for (final t in ResourceType.allTypes) ...[
+                    const SizedBox(width: 8),
+                    TypeFilterChip(
+                      label: t,
+                      icon: resourceTypeIcon(t),
+                      isSelected: _type == t,
+                      onTap: () => setState(() => _type = t),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            if (resourceService.error != null)
+              NoticeBox(
+                message: resourceService.error!,
+                onRetry: resourceService.fetch,
+              )
+            else if (resourceService.isLoading && all.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(top: 40),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (filtered.isEmpty)
+              const EmptyState(
+                icon: Icons.inventory_2_outlined,
+                title: 'No products found',
+                message: 'Change the keyword or filter.',
+              )
+            else
+              for (final r in filtered) ...[
+                _AdminResourceTile(
+                  resource: r,
+                  onEdit: () => _openForm(r),
+                  onDelete: () => _showDeleteDialog(r, resourceService),
+                ),
+                const SizedBox(height: 10),
+              ],
+          ],
         ),
       ),
     );
   }
 
-  void _showDeleteDialog(
-    BuildContext context,
-    Resource r,
-    ResourceService service,
-  ) {
-    showDialog(
+  Future<void> _showDeleteDialog(Resource r, ResourceService service) async {
+    final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Delete Resource'),
-        content: Text('Are you sure you want to delete "${r.name}"?'),
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete this product?'),
+        content: Text('"${r.name}" will be permanently removed from the catalog.'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('CANCEL'),
           ),
           TextButton(
-            onPressed: () {
-              service.deleteResource(r.id);
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('${r.name} deleted'),
-                  backgroundColor: AppTheme.cardBg,
-                ),
-              );
-            },
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: AppTheme.errorColor),
-            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.error),
+            child: const Text('DELETE'),
           ),
         ],
       ),
     );
+    if (ok != true) return;
+    final err = await service.deleteResource(r.id);
+    if (!mounted) return;
+    showHsrSnack(context, err ?? '${r.name} deleted', error: err != null);
+    if (err == null) context.read<OrderService>().fetchStats();
   }
 }
 
 class _StatCard extends StatelessWidget {
   final String label;
   final String value;
+  final String? sub;
   final IconData icon;
   final Color color;
 
@@ -389,37 +264,224 @@ class _StatCard extends StatelessWidget {
     required this.value,
     required this.icon,
     required this.color,
+    this.sub,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: color.withOpacity(0.3)),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: color, size: 20),
-            const SizedBox(height: 4),
-            Text(
+    return HsrPanel(
+      cut: 12,
+      padding: const EdgeInsets.all(14),
+      borderColor: color.withValues(alpha: 0.35),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [color.withValues(alpha: 0.14), const Color(0xE6121A2E)],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 16, color: color),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTheme.caption,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const Spacer(),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
               value,
-              style: TextStyle(
-                color: color,
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
+              style: const TextStyle(
+                color: AppTheme.textPrimary,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
               ),
             ),
-            Text(
-              label,
-              style: const TextStyle(color: AppTheme.textMuted, fontSize: 9),
-              textAlign: TextAlign.center,
+          ),
+          if (sub != null)
+            Text(sub!, style: AppTheme.caption.copyWith(color: color)),
+        ],
+      ),
+    );
+  }
+}
+
+class _TopProductBar extends StatelessWidget {
+  final int rank;
+  final String name;
+  final int quantity;
+  final int maxQuantity;
+
+  const _TopProductBar({
+    required this.rank,
+    required this.name,
+    required this.quantity,
+    required this.maxQuantity,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final frac = maxQuantity == 0 ? 0.0 : quantity / maxQuantity;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 22,
+            child: Text(
+              '$rank',
+              style: TextStyle(
+                color: rank == 1 ? AppTheme.rarity5 : AppTheme.textMuted,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ],
-        ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.bodySmall.copyWith(
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                LayoutBuilder(
+                  builder: (_, c) => Container(
+                    width: c.maxWidth * frac,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      gradient: AppTheme.primaryGradient,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text('$quantity sold', style: AppTheme.caption),
+        ],
+      ),
+    );
+  }
+}
+
+class _AdminResourceTile extends StatelessWidget {
+  final Resource resource;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  const _AdminResourceTile({
+    required this.resource,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final r = resource;
+    final light = AppTheme.rarityColors(r.rarity).$1;
+    final stockColor = r.stock == 0
+        ? AppTheme.error
+        : r.stock <= 5
+        ? AppTheme.warning
+        : AppTheme.success;
+
+    return HsrPanel(
+      padding: const EdgeInsets.all(10),
+      child: Row(
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: light, width: 2)),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: NetImage(url: r.image, type: r.type, width: 62, height: 62),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  r.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Icon(resourceTypeIcon(r.type), size: 12, color: light),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        r.type,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: light,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Diamond(size: 5, color: stockColor),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Stock ${r.stock}',
+                      style: TextStyle(
+                        color: stockColor,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  formatRupiah(r.price),
+                  style: const TextStyle(
+                    color: AppTheme.goldLight,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: onEdit,
+            tooltip: 'Edit',
+            icon: const Icon(Icons.edit_rounded, size: 19),
+            color: AppTheme.gold,
+          ),
+          IconButton(
+            onPressed: onDelete,
+            tooltip: 'Delete',
+            icon: const Icon(Icons.delete_outline_rounded, size: 19),
+            color: AppTheme.error,
+          ),
+        ],
       ),
     );
   }

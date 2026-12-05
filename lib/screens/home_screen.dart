@@ -1,152 +1,68 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../services/services.dart';
-import '../theme/app_theme.dart';
-import 'catalog_screen.dart';
+import '../widgets/widgets.dart';
 import 'cart_screen.dart';
+import 'catalog_screen.dart';
 import 'profile_screen.dart';
 import 'purchase_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
+  /// Switch tabs from a child page, e.g. the "Go to Shop" button in an empty cart.
+  static void switchTab(BuildContext context, int index) {
+    context.findAncestorStateOfType<_HomeScreenState>()?._go(index);
+  }
+
+  static const int shopTab = 0;
+  static const int cartTab = 1;
+  static const int ordersTab = 2;
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _selectedIndex = 0;
+  int _index = 0;
 
-  late final List<Widget> _pages;
+  static const _pages = [
+    CatalogScreen(),
+    CartScreen(),
+    PurchaseScreen(),
+    ProfileScreen(),
+  ];
 
   @override
   void initState() {
     super.initState();
-    _pages = [
-      const CatalogScreen(),
-      const CartScreen(),
-      const PurchaseScreen(),
-      const ProfileScreen(),
-    ];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ResourceService>().fetch();
+      context.read<OrderService>().fetch();
+    });
   }
+
+  void _go(int i) => setState(() => _index = i);
 
   @override
   Widget build(BuildContext context) {
-    final cartService = context.watch<CartService>();
+    final cartCount = context.select<CartService, int>((c) => c.itemCount);
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppTheme.background, Color(0xFF4A1166)],
-          ),
-        ),
-        child: _pages[_selectedIndex],
+      extendBody: true,
+      body: StarfieldBackground(
+        child: IndexedStack(index: _index, children: _pages),
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: const Color.fromARGB(
-            255,
-            143,
-            2,
-            165,
-          ), // ← DIUBAH DARI AppTheme.cardBg
-          border: Border(
-            top: BorderSide(color: AppTheme.primary.withAlpha(77)),
-          ),
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _selectedIndex,
-          onTap: (index) {
-            setState(() => _selectedIndex = index);
-          },
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          items: [
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.storefront_outlined),
-              activeIcon: Icon(Icons.storefront),
-              label: 'Shop',
-            ),
-            BottomNavigationBarItem(
-              icon: Stack(
-                children: [
-                  const Icon(Icons.shopping_cart_outlined),
-                  if (cartService.itemCount > 0)
-                    Positioned(
-                      right: 0,
-                      top: 0,
-                      child: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: const BoxDecoration(
-                          color: AppTheme.error,
-                          shape: BoxShape.circle,
-                        ),
-                        constraints: const BoxConstraints(
-                          minWidth: 16,
-                          minHeight: 16,
-                        ),
-                        child: Text(
-                          '${cartService.itemCount}',
-                          style: const TextStyle(
-                            color: Color.fromARGB(255, 255, 255, 255),
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              activeIcon: Stack(
-                children: [
-                  const Icon(Icons.shopping_cart),
-                  if (cartService.itemCount > 0)
-                    Positioned(
-                      right: 0,
-                      top: 0,
-                      child: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: const BoxDecoration(
-                          color: AppTheme.error,
-                          shape: BoxShape.circle,
-                        ),
-                        constraints: const BoxConstraints(
-                          minWidth: 16,
-                          minHeight: 16,
-                        ),
-                        child: Text(
-                          '${cartService.itemCount}',
-                          style: const TextStyle(
-                            color: Color.fromARGB(255, 255, 255, 255),
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              label: 'Cart',
-            ),
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.receipt_long_outlined),
-              activeIcon: Icon(Icons.receipt_long),
-              label: 'Purchases',
-            ),
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline),
-              activeIcon: Icon(Icons.person),
-              label: 'Profile',
-            ),
-          ],
-          selectedItemColor: AppTheme.accent,
-          unselectedItemColor: const Color.fromARGB(255, 247, 0, 255),
-        ),
+      bottomNavigationBar: HsrBottomNav(
+        currentIndex: _index,
+        onTap: _go,
+        items: [
+          const HsrNavItem(Icons.storefront_rounded, 'SHOP'),
+          HsrNavItem(Icons.shopping_bag_rounded, 'CART', badge: cartCount),
+          const HsrNavItem(Icons.receipt_long_rounded, 'ORDERS'),
+          const HsrNavItem(Icons.person_rounded, 'PROFILE'),
+        ],
       ),
     );
   }
