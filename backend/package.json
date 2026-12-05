@@ -1,0 +1,22 @@
+﻿{
+  "name": "honkai-star-retail-backend",
+  "version": "1.0.0",
+  "description": "REST API for the Honkai Star Retail app (auth, products, cart/checkout, orders)",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node src/seed.js --reset",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2"
+  }
+}

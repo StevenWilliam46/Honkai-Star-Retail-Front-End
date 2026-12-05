@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../services/services.dart';
-import '../../widgets/widgets.dart';
-import '../../theme/app_theme.dart';
-import '../../models/models.dart';
 
+import '../services/services.dart';
+import '../theme/app_theme.dart';
+import '../widgets/widgets.dart';
+
+/// Add / edit product form (admin).
 class AdminResourceFormScreen extends StatefulWidget {
   final Resource? resource;
 
@@ -24,6 +25,7 @@ class _AdminResourceFormScreenState extends State<AdminResourceFormScreen> {
   late final TextEditingController _imageCtrl;
   String _selectedType = ResourceType.lightCone;
   bool _isSaving = false;
+  String? _error;
 
   bool get _isEditing => widget.resource != null;
 
@@ -37,6 +39,9 @@ class _AdminResourceFormScreenState extends State<AdminResourceFormScreen> {
     _priceCtrl = TextEditingController(text: r?.price.toStringAsFixed(0) ?? '');
     _imageCtrl = TextEditingController(text: r?.image ?? '');
     _selectedType = r?.type ?? ResourceType.lightCone;
+    if (!ResourceType.allTypes.contains(_selectedType)) {
+      _selectedType = ResourceType.lightCone;
+    }
   }
 
   @override
@@ -49,281 +54,245 @@ class _AdminResourceFormScreenState extends State<AdminResourceFormScreen> {
     super.dispose();
   }
 
+  /// Live preview from the form fields.
+  Resource get _draft => Resource(
+    id: widget.resource?.id ?? '',
+    name: _nameCtrl.text.trim().isEmpty ? 'Product name' : _nameCtrl.text.trim(),
+    type: _selectedType,
+    description: _descCtrl.text.trim(),
+    stock: int.tryParse(_stockCtrl.text.trim()) ?? 0,
+    image: _imageCtrl.text.trim(),
+    price: double.tryParse(_priceCtrl.text.trim()) ?? 0,
+  );
+
   Future<void> _handleSave() async {
     if (!_formKey.currentState!.validate()) return;
-
-    setState(() => _isSaving = true);
+    setState(() {
+      _isSaving = true;
+      _error = null;
+    });
 
     final service = context.read<ResourceService>();
-    final r = widget.resource;
+    final resource = _draft.copyWith(name: _nameCtrl.text.trim());
+    final err = _isEditing
+        ? await service.updateResource(resource)
+        : await service.addResource(resource);
 
-    final resource = Resource(
-      id: r?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
-      name: _nameCtrl.text.trim(),
-      type: _selectedType,
-      description: _descCtrl.text.trim(),
-      stock: int.parse(_stockCtrl.text.trim()),
-      price: double.parse(_priceCtrl.text.trim()),
-      image: _imageCtrl.text.trim().isNotEmpty
-          ? _imageCtrl.text.trim()
-          : 'https://picsum.photos/seed/${DateTime.now().millisecondsSinceEpoch}/400/300',
-    );
-
-    if (_isEditing) {
-      await service.updateResource(resource);
-    } else {
-      await service.addResource(resource);
-    }
-
+    if (!mounted) return;
     setState(() => _isSaving = false);
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.check_circle, color: AppTheme.successColor),
-              const SizedBox(width: 8),
-              Text(
-                _isEditing
-                    ? 'Resource updated successfully!'
-                    : 'Resource added successfully!',
-              ),
-            ],
-          ),
-        ),
-      );
-      Navigator.pop(context);
+    if (err != null) {
+      setState(() => _error = err);
+      return;
     }
+    showHsrSnack(
+      context,
+      _isEditing ? 'Product updated' : 'Product added',
+    );
+    Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+
     return Scaffold(
       body: StarfieldBackground(
+        animate: false,
         child: SafeArea(
           child: Column(
             children: [
-              // App Bar
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 20, 0),
+                padding: const EdgeInsets.fromLTRB(16, 10, 20, 0),
                 child: Row(
                   children: [
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(
-                        Icons.arrow_back_ios_rounded,
-                        color: AppTheme.textPrimary,
-                      ),
+                    HsrIconButton(
+                      icon: Icons.arrow_back_rounded,
+                      onTap: () => Navigator.pop(context),
                     ),
-                    ShaderMask(
-                      shaderCallback: (b) =>
-                          AppTheme.primaryGradient.createShader(b),
-                      child: Text(
-                        _isEditing ? 'EDIT RESOURCE' : 'ADD RESOURCE',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 2,
-                        ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: PageTitle(
+                        eyebrow: 'Depot',
+                        title: _isEditing ? 'Edit Product' : 'New Product',
                       ),
                     ),
                   ],
                 ),
               ),
-
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Image preview
-                        if (_imageCtrl.text.isNotEmpty)
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: Image.network(
-                              _imageCtrl.text,
-                              height: 160,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => const SizedBox(),
-                            ),
-                          ),
-                        if (_imageCtrl.text.isNotEmpty)
-                          const SizedBox(height: 16),
-
-                        // Name
-                        CustomTextField(
-                          label: 'Resource Name *',
-                          hint: 'e.g. Void Ranger Light Cone',
-                          controller: _nameCtrl,
-                          prefixIcon: Icons.label_rounded,
-                          validator: (v) {
-                            if (v == null || v.trim().isEmpty) {
-                              return 'Name is required';
-                            }
-                            if (v.trim().length < 3) {
-                              return 'Name must be at least 3 characters';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Type dropdown
-                        const Text(
-                          'TYPE *',
-                          style: TextStyle(
-                            color: AppTheme.textSecondary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          decoration: BoxDecoration(
-                            color: AppTheme.cardBg,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppTheme.cardBorder),
-                          ),
-                          child: DropdownButton<String>(
-                            value: _selectedType,
-                            isExpanded: true,
-                            underline: const SizedBox(),
-                            dropdownColor: AppTheme.cardBg,
-                            style: const TextStyle(
-                              color: AppTheme.textPrimary,
-                              fontSize: 15,
-                            ),
-                            items: ResourceType.allTypes
-                                .map(
-                                  (t) => DropdownMenuItem(
-                                    value: t,
-                                    child: Text(t),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (v) =>
-                                setState(() => _selectedType = v!),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Description
-                        CustomTextField(
-                          label: 'Description *',
-                          hint: 'Describe this resource...',
-                          controller: _descCtrl,
-                          prefixIcon: Icons.description_rounded,
-                          maxLines: 3,
-                          validator: (v) {
-                            if (v == null || v.trim().isEmpty) {
-                              return 'Description is required';
-                            }
-                            if (v.trim().length < 10) {
-                              return 'Description too short (min 10 chars)';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Stock & Price row
-                        Row(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
+                      child: Form(
+                        key: _formKey,
+                        onChanged: () => setState(() {}),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Expanded(
-                              child: CustomTextField(
-                                label: 'Stock *',
-                                hint: '0',
-                                controller: _stockCtrl,
-                                prefixIcon: Icons.inventory_rounded,
-                                keyboardType: TextInputType.number,
-                                validator: (v) {
-                                  if (v == null || v.trim().isEmpty) {
-                                    return 'Required';
-                                  }
-                                  final n = int.tryParse(v.trim());
-                                  if (n == null || n < 0) {
-                                    return 'Enter valid stock';
-                                  }
-                                  return null;
-                                },
+                            const Text('PREVIEW', style: AppTheme.eyebrow),
+                            const SizedBox(height: 10),
+                            Center(
+                              child: SizedBox(
+                                width: width < 400 ? 170 : 190,
+                                height: width < 400 ? 260 : 290,
+                                child: ResourceCard(
+                                  resource: _draft,
+                                  onTap: () {},
+                                ),
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: CustomTextField(
-                                label: 'Price (Rp) *',
-                                hint: '0',
-                                controller: _priceCtrl,
-                                prefixIcon: Icons.payments_rounded,
-                                keyboardType: TextInputType.number,
-                                validator: (v) {
-                                  if (v == null || v.trim().isEmpty) {
-                                    return 'Required';
-                                  }
-                                  final n = double.tryParse(v.trim());
-                                  if (n == null || n < 0) {
-                                    return 'Enter valid price';
-                                  }
-                                  return null;
-                                },
+                            const SizedBox(height: 24),
+                            if (_error != null) ...[
+                              NoticeBox(message: _error!),
+                              const SizedBox(height: 16),
+                            ],
+                            HsrPanel(
+                              padding: const EdgeInsets.all(18),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  CustomTextField(
+                                    label: 'Product Name *',
+                                    hint: 'e.g. Void Ranger Light Cone',
+                                    controller: _nameCtrl,
+                                    prefixIcon: Icons.label_rounded,
+                                    validator: (v) {
+                                      if (v == null || v.trim().isEmpty) {
+                                        return 'Name is required';
+                                      }
+                                      if (v.trim().length < 3) {
+                                        return 'At least 3 characters';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  const SizedBox(height: 14),
+                                  DropdownButtonFormField<String>(
+                                    initialValue: _selectedType,
+                                    isExpanded: true,
+                                    dropdownColor: AppTheme.panelHi,
+                                    decoration: InputDecoration(
+                                      labelText: 'Type *',
+                                      prefixIcon: Icon(
+                                        resourceTypeIcon(_selectedType),
+                                        size: 20,
+                                      ),
+                                    ),
+                                    items: [
+                                      for (final t in ResourceType.allTypes)
+                                        DropdownMenuItem(
+                                          value: t,
+                                          child: Text(t),
+                                        ),
+                                    ],
+                                    onChanged: (v) =>
+                                        setState(() => _selectedType = v!),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  CustomTextField(
+                                    label: 'Description *',
+                                    hint: 'Describe this item...',
+                                    controller: _descCtrl,
+                                    prefixIcon: Icons.notes_rounded,
+                                    maxLines: 3,
+                                    validator: (v) {
+                                      if (v == null || v.trim().isEmpty) {
+                                        return 'Description is required';
+                                      }
+                                      if (v.trim().length < 10) {
+                                        return 'At least 10 characters';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: CustomTextField(
+                                          label: 'Stock *',
+                                          hint: '0',
+                                          controller: _stockCtrl,
+                                          prefixIcon: Icons.inventory_rounded,
+                                          keyboardType: TextInputType.number,
+                                          validator: (v) {
+                                            final n = int.tryParse(
+                                              v?.trim() ?? '',
+                                            );
+                                            if (n == null || n < 0) {
+                                              return 'Number ≥ 0';
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: CustomTextField(
+                                          label: 'Price (Rp) *',
+                                          hint: '0',
+                                          controller: _priceCtrl,
+                                          prefixIcon: Icons.payments_rounded,
+                                          keyboardType: TextInputType.number,
+                                          validator: (v) {
+                                            final n = double.tryParse(
+                                              v?.trim() ?? '',
+                                            );
+                                            if (n == null || n < 0) {
+                                              return 'Number ≥ 0';
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  const Text(
+                                    'Auto rarity: ≥ Rp 250,000 = ★5, '
+                                    '≥ Rp 50,000 = ★4, otherwise ★3.',
+                                    style: AppTheme.caption,
+                                  ),
+                                  const SizedBox(height: 14),
+                                  CustomTextField(
+                                    label: 'Image URL (optional)',
+                                    hint: 'https://...',
+                                    controller: _imageCtrl,
+                                    prefixIcon: Icons.image_rounded,
+                                    keyboardType: TextInputType.url,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  const Text(
+                                    'Leave empty to use a random image.',
+                                    style: AppTheme.caption,
+                                  ),
+                                ],
                               ),
+                            ),
+                            const SizedBox(height: 24),
+                            GradientButton(
+                              text: _isEditing ? 'SAVE CHANGES' : 'ADD PRODUCT',
+                              isLoading: _isSaving,
+                              style: HsrButtonStyle.gold,
+                              onPressed: _handleSave,
+                              icon: _isEditing
+                                  ? Icons.save_rounded
+                                  : Icons.add_rounded,
+                            ),
+                            const SizedBox(height: 12),
+                            GradientButton(
+                              text: 'CANCEL',
+                              style: HsrButtonStyle.ghost,
+                              icon: Icons.close_rounded,
+                              onPressed: () => Navigator.pop(context),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
-
-                        // Image URL
-                        CustomTextField(
-                          label: 'Image URL (optional)',
-                          hint: 'https://...',
-                          controller: _imageCtrl,
-                          prefixIcon: Icons.image_rounded,
-                          keyboardType: TextInputType.url,
-                          suffix: IconButton(
-                            icon: const Icon(
-                              Icons.refresh_rounded,
-                              color: AppTheme.textSecondary,
-                              size: 18,
-                            ),
-                            onPressed: () => setState(() {}),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Leave empty to auto-generate a placeholder image.',
-                          style: TextStyle(
-                            color: AppTheme.textMuted,
-                            fontSize: 11,
-                          ),
-                        ),
-                        const SizedBox(height: 32),
-
-                        GradientButton(
-                          text: _isEditing ? 'UPDATE RESOURCE' : 'ADD RESOURCE',
-                          isLoading: _isSaving,
-                          onPressed: _handleSave,
-                          icon: _isEditing
-                              ? Icons.save_rounded
-                              : Icons.add_circle_rounded,
-                        ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 48,
-                          child: OutlinedButton(
-                            onPressed: () => Navigator.pop(context),
-                            child: const Text('CANCEL'),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
