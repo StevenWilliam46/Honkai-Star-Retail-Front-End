@@ -1,36 +1,32 @@
 import 'package:flutter/material.dart';
-import '../screens/login_screen.dart';
-import '../screens/home_screen.dart';
-import '../screens/catalog_screen.dart';
-import '../screens/cart_screen.dart';
-import '../screens/profile_screen.dart';
-import '../screens/admin_menu.dart';
-import '../screens/register_screen.dart';
+import 'package:provider/provider.dart';
+
 import '../Admin/admin_Dashboard.dart';
 import '../Admin/AdminResource_form.dart';
-import '../models/models.dart';
+import '../screens/admin_menu.dart';
+import '../screens/cart_screen.dart';
+import '../screens/catalog_screen.dart';
+import '../screens/home_screen.dart';
+import '../screens/login_screen.dart';
+import '../screens/profile_screen.dart';
+import '../screens/register_screen.dart';
+import '../services/services.dart';
 
-/// App Routes - Central routing configuration
-/// All navigation routes should be defined here for easy maintenance
-
+/// Central routing configuration.
 class AppRoutes {
-  // Root routes
   static const String login = '/login';
   static const String home = '/home';
   static const String adminMenu = '/admin-menu';
   static const String register = '/register';
 
-  // Home screen sub-routes
   static const String catalog = '/catalog';
   static const String cart = '/cart';
   static const String profile = '/profile';
 
-  // Admin routes
   static const String adminDashboard = '/admin-dashboard';
   static const String adminResourceForm = '/admin-resource-form';
   static const String adminResourceEdit = '/admin-resource-edit';
 
-  /// Generate all routes for MaterialApp
   static Map<String, WidgetBuilder> getRoutes() {
     return {
       login: (context) => const LoginScreen(),
@@ -45,7 +41,6 @@ class AppRoutes {
     };
   }
 
-  /// Generate route with arguments for admin resource edit
   static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
       case adminResourceEdit:
@@ -63,70 +58,55 @@ class AppRoutes {
   }
 }
 
-/// Navigation Helper - Methods for common navigation tasks
 class NavigationHelper {
-  /// Navigate to login screen (clears navigation stack)
-  static void goToLogin(BuildContext context) {
-    Navigator.of(
-      context,
-    ).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+  /// Return to the first screen (AuthGate picks the right one).
+  static void goToRoot(BuildContext context) {
+    Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
-  /// Navigate to home screen (clears navigation stack)
-  static void goToHome(BuildContext context) {
-    Navigator.of(
-      context,
-    ).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
-  }
+  static void goToLogin(BuildContext context) => goToRoot(context);
+  static void goToHome(BuildContext context) => goToRoot(context);
+  static void goToAdminMenu(BuildContext context) => goToRoot(context);
 
-  /// Navigate to admin menu (clears navigation stack)
-  static void goToAdminMenu(BuildContext context) {
-    Navigator.of(
-      context,
-    ).pushNamedAndRemoveUntil(AppRoutes.adminMenu, (route) => false);
-  }
-
-  /// Navigate to register screen
   static void goToRegister(BuildContext context) {
     Navigator.of(context).pushNamed(AppRoutes.register);
   }
 
-  /// Navigate to catalog
   static void goToCatalog(BuildContext context) {
     Navigator.of(context).pushNamed(AppRoutes.catalog);
   }
 
-  /// Navigate to cart
   static void goToCart(BuildContext context) {
     Navigator.of(context).pushNamed(AppRoutes.cart);
   }
 
-  /// Navigate to profile
   static void goToProfile(BuildContext context) {
     Navigator.of(context).pushNamed(AppRoutes.profile);
   }
 
-  /// Navigate to admin dashboard
   static void goToAdminDashboard(BuildContext context) {
     Navigator.of(context).pushNamed(AppRoutes.adminDashboard);
   }
 
-  /// Navigate to admin resource form (create new)
   static void goToAdminResourceForm(BuildContext context) {
     Navigator.of(context).pushNamed(AppRoutes.adminResourceForm);
   }
 
-  /// Navigate to admin resource edit
   static void goToAdminResourceEdit(BuildContext context, Resource resource) {
     Navigator.of(
       context,
     ).pushNamed(AppRoutes.adminResourceEdit, arguments: resource);
   }
 
-  /// Go back to previous screen
   static void goBack(BuildContext context) {
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    }
+    if (Navigator.of(context).canPop()) Navigator.of(context).pop();
+  }
+
+  /// Logout: clear cart & orders, then return to the login screen.
+  static void logout(BuildContext context) {
+    context.read<CartService>().clearCart();
+    context.read<OrderService>().clear();
+    context.read<AuthService>().logout();
+    goToRoot(context);
   }
 }
