@@ -1,245 +1,76 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/models.dart';
+import 'api_client.dart';
 
-// ===================== RESOURCE SERVICE =====================
-class ResourceService extends ChangeNotifier {
-  final List<Resource> _resources = [
-    Resource(
-      id: '1',
-      name: 'Stellar Light Cone',
-      type: 'Light Cone',
-      description: 'Increases ATK by 20% and enhances Crit DMG',
-      stock: 10,
-      image: 'https://picsum.photos/seed/lightcone1/400/300',
-      price: 50000,
-    ),
-    Resource(
-      id: '2',
-      name: 'Celestial Relic',
-      type: 'Relic',
-      description: 'Powerful relic that boosts all stats',
-      stock: 15,
-      image: 'https://picsum.photos/seed/relic1/400/300',
-      price: 30000,
-    ),
-    Resource(
-      id: '3',
-      name: 'Cosmic Material',
-      type: 'Material',
-      description: 'Essential crafting material for upgrades',
-      stock: 50,
-      image: 'https://picsum.photos/seed/material1/400/300',
-      price: 5000,
-    ),
-  ];
+export '../models/models.dart';
+export 'api_client.dart';
 
-  List<Resource> get resources => List.unmodifiable(_resources);
-
-  Resource? getResourceById(String id) {
-    try {
-      return _resources.firstWhere((r) => r.id == id);
-    } catch (e) {
-      return null;
-    }
-  }
-
-  Future<void> addResource(Resource resource) async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    _resources.add(resource);
-    notifyListeners();
-  }
-
-  Future<void> updateResource(Resource resource) async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    final index = _resources.indexWhere((r) => r.id == resource.id);
-    if (index != -1) {
-      _resources[index] = resource;
-      notifyListeners();
-    }
-  }
-
-  Future<void> deleteResource(String id) async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    _resources.removeWhere((r) => r.id == id);
-    notifyListeners();
-  }
-}
-
-// ===================== CART SERVICE =====================
-class CartItem {
-  final Resource resource;
-  int quantity;
-
-  CartItem({required this.resource, required this.quantity});
-
-  double get subtotal => resource.price * quantity;
-}
-
-class CartService extends ChangeNotifier {
-  final List<CartItem> _items = [];
-
-  List<CartItem> get items => List.unmodifiable(_items);
-
-  double get total => _items.fold(0, (sum, item) => sum + item.subtotal);
-
-  int get itemCount => _items.length;
-
-  void addToCart(Resource resource, int quantity) {
-    final existingIndex = _items.indexWhere(
-      (item) => item.resource.id == resource.id,
-    );
-
-    if (existingIndex != -1) {
-      _items[existingIndex].quantity += quantity;
-    } else {
-      _items.add(CartItem(resource: resource, quantity: quantity));
-    }
-    notifyListeners();
-  }
-
-  void removeFromCart(String resourceId) {
-    _items.removeWhere((item) => item.resource.id == resourceId);
-    notifyListeners();
-  }
-
-  void updateQuantity(String resourceId, int quantity) {
-    final item = _items.firstWhere(
-      (item) => item.resource.id == resourceId,
-      orElse: () => CartItem(
-        resource: Resource(
-          id: '',
-          name: '',
-          type: '',
-          description: '',
-          stock: 0,
-          image: '',
-          price: 0,
-        ),
-        quantity: 0,
-      ),
-    );
-
-    if (item.quantity != 0) {
-      if (quantity <= 0) {
-        removeFromCart(resourceId);
-      } else {
-        item.quantity = quantity;
-        notifyListeners();
-      }
-    }
-  }
-
-  void clearCart() {
-    _items.clear();
-    notifyListeners();
-  }
-
-  Future<void> checkout() async {
-    await Future.delayed(const Duration(seconds: 1));
-    clearCart();
-  }
-}
+String _msg(Object e) => e is ApiException ? e.message : e.toString();
 
 // ===================== AUTH SERVICE =====================
 class AuthService extends ChangeNotifier {
+  AuthService([ApiClient? api]) : api = api ?? ApiClient() {
+    this.api.onUnauthorized = logout;
+  }
+
+  static const _tokenKey = 'auth_token';
+
+  final ApiClient api;
   User? _currentUser;
   bool _isLoading = false;
+  bool _isRestoring = false;
 
   User? get currentUser => _currentUser;
   bool get isLoading => _isLoading;
+  bool get isRestoring => _isRestoring;
   bool get isAuthenticated => _currentUser != null;
   bool get isAdmin => _currentUser?.isAdmin ?? false;
 
-  // Dummy users for demo
-  final List<User> _dummyUsers = [
-    User(
-      id: '1',
-      name: 'Admin User',
-      email: 'admin@example.com',
-      role: 'admin',
-      token: 'admin_token_123',
-    ),
-    User(
-      id: '2',
-      name: 'John User',
-      email: 'user@example.com',
-      role: 'user',
-      token: 'user_token_123',
-    ),
-  ];
-
-  Future<String?> register(String name, String email, String password) async {
-    _isLoading = true;
+  /// Restores the session from the stored token (called on app start).
+  Future<void> restoreSession() async {
+    _isRestoring = true;
     notifyListeners();
-
     try {
-      // Validate email format
-      if (!_isValidEmail(email)) {
-        return 'Email format is invalid';
-      }
-
-      // Validate password
-      if (password.length < 6) {
-        return 'Password must be at least 6 characters';
-      }
-
-      // Check if email already exists
-      if (_dummyUsers.any((u) => u.email == email)) {
-        return 'Email already registered';
-      }
-
-      await Future.delayed(const Duration(milliseconds: 800));
-
-      final newUser = User(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        name: name,
-        email: email,
-        role: 'user',
-        token: 'user_token_${DateTime.now().millisecondsSinceEpoch}',
-      );
-
-      _dummyUsers.add(newUser);
-      _currentUser = newUser;
-      notifyListeners();
-      return null; // No error
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(_tokenKey);
+      if (token == null) return;
+      api.token = token;
+      final data = await api.get('/auth/me');
+      _currentUser = User.fromJson(data['user'], token: token);
+    } catch (_) {
+      api.token = null;
+      _currentUser = null;
     } finally {
-      _isLoading = false;
+      _isRestoring = false;
       notifyListeners();
     }
   }
 
-  Future<String?> login(String email, String password) async {
+  Future<String?> login(String email, String password) =>
+      _authenticate('/auth/login', {'email': email, 'password': password});
+
+  Future<String?> register(String name, String email, String password) =>
+      _authenticate('/auth/register', {
+        'name': name,
+        'email': email,
+        'password': password,
+      });
+
+  Future<String?> _authenticate(String path, Map<String, String> body) async {
     _isLoading = true;
     notifyListeners();
-
     try {
-      if (email.isEmpty || password.isEmpty) {
-        return 'Email and password are required';
-      }
-
-      if (!_isValidEmail(email)) {
-        return 'Email format is invalid';
-      }
-
-      await Future.delayed(const Duration(milliseconds: 800));
-
-      final user = _dummyUsers.firstWhere(
-        (u) => u.email == email,
-        orElse: () => User(id: '', name: '', email: '', role: ''),
-      );
-
-      if (user.id.isEmpty) {
-        return 'Email not found';
-      }
-
-      // For demo purposes, accept any password
-      if (password.isEmpty) {
-        return 'Password is required';
-      }
-
-      _currentUser = user;
-      notifyListeners();
-      return null; // No error
+      final data = await api.post(path, body);
+      final token = data['token'] as String;
+      api.token = token;
+      _currentUser = User.fromJson(data['user'], token: token);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_tokenKey, token);
+      return null;
+    } catch (e) {
+      return _msg(e);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -248,32 +79,236 @@ class AuthService extends ChangeNotifier {
 
   void logout() {
     _currentUser = null;
+    api.token = null;
+    SharedPreferences.getInstance().then((p) => p.remove(_tokenKey));
     notifyListeners();
-  }
-
-  bool _isValidEmail(String email) {
-    final emailRegex = RegExp(
-      r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$',
-    );
-    return emailRegex.hasMatch(email);
   }
 }
 
-// ===================== USER MODEL (partial - see models.dart for complete) =====================
-class User {
-  final String id;
-  final String name;
-  final String email;
-  final String role; // 'admin' or 'user'
-  final String? token;
+// ===================== RESOURCE SERVICE =====================
+class ResourceService extends ChangeNotifier {
+  ResourceService([ApiClient? api]) : api = api ?? ApiClient();
 
-  User({
-    required this.id,
-    required this.name,
-    required this.email,
-    required this.role,
-    this.token,
-  });
+  final ApiClient api;
+  List<Resource> _resources = [];
+  bool _isLoading = false;
+  bool _loaded = false;
+  String? _error;
 
-  bool get isAdmin => role == 'admin';
+  List<Resource> get resources => List.unmodifiable(_resources);
+  bool get isLoading => _isLoading;
+  bool get hasLoaded => _loaded;
+  String? get error => _error;
+
+  Resource? getResourceById(String id) {
+    for (final r in _resources) {
+      if (r.id == id) return r;
+    }
+    return null;
+  }
+
+  Future<void> fetch() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final data = await api.get('/resources');
+      _resources = (data['resources'] as List)
+          .map((e) => Resource.fromJson(e as Map<String, dynamic>))
+          .toList();
+      _loaded = true;
+    } catch (e) {
+      _error = _msg(e);
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Map<String, dynamic> _body(Resource r) => {
+    'name': r.name,
+    'type': r.type,
+    'description': r.description,
+    'stock': r.stock,
+    'price': r.price,
+    'image': r.image,
+  };
+
+  /// Returns an error message, or null on success.
+  Future<String?> addResource(Resource resource) async {
+    try {
+      final data = await api.post('/resources', _body(resource));
+      _resources.add(Resource.fromJson(data['resource']));
+      notifyListeners();
+      return null;
+    } catch (e) {
+      return _msg(e);
+    }
+  }
+
+  Future<String?> updateResource(Resource resource) async {
+    try {
+      final data = await api.put('/resources/${resource.id}', _body(resource));
+      final updated = Resource.fromJson(data['resource']);
+      final i = _resources.indexWhere((r) => r.id == updated.id);
+      if (i != -1) _resources[i] = updated;
+      notifyListeners();
+      return null;
+    } catch (e) {
+      return _msg(e);
+    }
+  }
+
+  Future<String?> deleteResource(String id) async {
+    try {
+      await api.delete('/resources/$id');
+      _resources.removeWhere((r) => r.id == id);
+      notifyListeners();
+      return null;
+    } catch (e) {
+      return _msg(e);
+    }
+  }
+}
+
+// ===================== CART SERVICE =====================
+class CartService extends ChangeNotifier {
+  CartService([ApiClient? api]) : api = api ?? ApiClient();
+
+  static const double taxRate = 0.1;
+
+  final ApiClient api;
+  final List<CartItem> _items = [];
+
+  List<CartItem> get items => List.unmodifiable(_items);
+  int get itemCount => _items.fold(0, (sum, i) => sum + i.quantity);
+  double get total => _items.fold(0, (sum, i) => sum + i.subtotal);
+  double get tax => (total * taxRate).roundToDouble();
+  double get grandTotal => total + tax;
+
+  int quantityOf(String resourceId) {
+    for (final i in _items) {
+      if (i.resource.id == resourceId) return i.quantity;
+    }
+    return 0;
+  }
+
+  void addToCart(Resource resource, int quantity) {
+    final i = _items.indexWhere((x) => x.resource.id == resource.id);
+    if (i != -1) {
+      _items[i].quantity += quantity;
+    } else {
+      _items.add(CartItem(resource: resource, quantity: quantity));
+    }
+    notifyListeners();
+  }
+
+  void removeFromCart(String resourceId) {
+    _items.removeWhere((i) => i.resource.id == resourceId);
+    notifyListeners();
+  }
+
+  void updateQuantity(String resourceId, int quantity) {
+    final i = _items.indexWhere((x) => x.resource.id == resourceId);
+    if (i == -1) return;
+    if (quantity <= 0) {
+      _items.removeAt(i);
+    } else {
+      _items[i].quantity = quantity;
+    }
+    notifyListeners();
+  }
+
+  void clearCart() {
+    _items.clear();
+    notifyListeners();
+  }
+
+  /// Sends the order to the server. Throws [ApiException] on failure.
+  Future<Order> checkout() async {
+    final data = await api.post('/orders', {
+      'items': _items
+          .map((i) => {'resourceId': i.resource.id, 'quantity': i.quantity})
+          .toList(),
+    });
+    clearCart();
+    return Order.fromJson(data['order']);
+  }
+}
+
+// ===================== ORDER SERVICE =====================
+/// For users: their own order history. For admins: all orders + stats.
+class OrderService extends ChangeNotifier {
+  OrderService([ApiClient? api]) : api = api ?? ApiClient();
+
+  final ApiClient api;
+  List<Order> _orders = [];
+  AdminStats? _stats;
+  bool _isLoading = false;
+  String? _error;
+
+  List<Order> get orders => List.unmodifiable(_orders);
+  AdminStats? get stats => _stats;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
+
+  Future<void> fetch() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final data = await api.get('/orders');
+      _orders = (data['orders'] as List)
+          .map((e) => Order.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      _error = _msg(e);
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> fetchStats() async {
+    try {
+      final data = await api.get('/stats');
+      _stats = AdminStats.fromJson(data as Map<String, dynamic>);
+      notifyListeners();
+    } catch (e) {
+      _error = _msg(e);
+      notifyListeners();
+    }
+  }
+
+  void _replace(Order o) {
+    final i = _orders.indexWhere((x) => x.id == o.id);
+    if (i != -1) _orders[i] = o;
+    notifyListeners();
+  }
+
+  Future<String?> cancel(String id) async {
+    try {
+      final data = await api.post('/orders/$id/cancel');
+      _replace(Order.fromJson(data['order']));
+      return null;
+    } catch (e) {
+      return _msg(e);
+    }
+  }
+
+  Future<String?> updateStatus(String id, String status) async {
+    try {
+      final data = await api.patch('/orders/$id/status', {'status': status});
+      _replace(Order.fromJson(data['order']));
+      return null;
+    } catch (e) {
+      return _msg(e);
+    }
+  }
+
+  void clear() {
+    _orders = [];
+    _stats = null;
+    notifyListeners();
+  }
 }
