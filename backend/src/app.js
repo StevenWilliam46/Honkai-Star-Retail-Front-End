@@ -12,6 +12,7 @@ const API_INDEX = {
     { method: 'POST', path: '/api/auth/register', access: 'public', description: 'Create an account {name, email, password}' },
     { method: 'POST', path: '/api/auth/login', access: 'public', description: 'Log in {email, password}' },
     { method: 'GET', path: '/api/auth/me', access: 'user', description: 'Current user' },
+    { method: 'PATCH', path: '/api/auth/me', access: 'user', description: 'Change display name {name}' },
     { method: 'GET', path: '/api/resources', access: 'public', description: 'List products (?type=&q=)' },
     { method: 'GET', path: '/api/resources/types', access: 'public', description: 'List product types' },
     { method: 'GET', path: '/api/resources/:id', access: 'public', description: 'Product details' },

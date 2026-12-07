@@ -267,7 +267,7 @@ class _AdminResourceFormScreenState extends State<AdminResourceFormScreen> {
                                   ),
                                   const SizedBox(height: 6),
                                   const Text(
-                                    'Leave empty to use a random image.',
+                                    'Leave empty to use the in-game icon for this type.',
                                     style: AppTheme.caption,
                                   ),
                                 ],

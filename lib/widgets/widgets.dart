@@ -551,12 +551,21 @@ IconData resourceTypeIcon(String type) {
   }
 }
 
+/// True for in-game item icons / Light Cone art (transparent PNGs that should
+/// be shown whole on a backdrop, not cropped like a photo).
+bool isGameArt(String url) => url.contains('/StarRailRes/');
+
 /// Network image with a themed placeholder.
+///
+/// Photos fill the box (cover). In-game icons and Light Cone art are shown
+/// whole, centered on a soft glow tinted with [glow] (defaults to gold).
 class NetImage extends StatelessWidget {
   final String url;
   final double? width;
   final double? height;
   final String? type;
+  final Color? glow;
+  final Alignment alignment;
 
   const NetImage({
     super.key,
@@ -564,6 +573,8 @@ class NetImage extends StatelessWidget {
     this.width,
     this.height,
     this.type,
+    this.glow,
+    this.alignment = Alignment.center,
   });
 
   @override
@@ -580,14 +591,79 @@ class NetImage extends StatelessWidget {
       ),
     );
     if (url.isEmpty) return fallback();
-    return Image.network(
-      url,
+
+    if (!isGameArt(url)) {
+      return Image.network(
+        url,
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        alignment: alignment,
+        errorBuilder: (_, _, _) => fallback(),
+        loadingBuilder: (context, child, progress) =>
+            progress == null ? child : fallback(),
+      );
+    }
+
+    final tint = glow ?? AppTheme.gold;
+    final isLightCone = url.contains('light_cone');
+    return SizedBox(
       width: width,
       height: height,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => fallback(),
-      loadingBuilder: (context, child, progress) =>
-          progress == null ? child : fallback(),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final shortest = box.biggest.shortestSide.isFinite
+              ? box.biggest.shortestSide
+              : 120.0;
+          // Item icons are 128px: keep them crisp instead of upscaling.
+          final maxSide = isLightCone ? double.infinity : 150.0;
+          final pad = shortest * (isLightCone ? 0.06 : 0.14);
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(alignment.x * 0.55, -0.1),
+                radius: 0.85,
+                colors: [
+                  tint.withValues(alpha: 0.32),
+                  tint.withValues(alpha: 0.08),
+                  AppTheme.bgNavy,
+                ],
+                stops: const [0, 0.5, 1],
+              ),
+            ),
+            child: Padding(
+              padding: EdgeInsets.all(pad),
+              child: Align(
+                alignment: alignment,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: maxSide,
+                    maxHeight: maxSide,
+                  ),
+                  child: Image.network(
+                    url,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.medium,
+                    errorBuilder: (_, _, _) => Icon(
+                      resourceTypeIcon(type ?? ''),
+                      color: tint.withValues(alpha: 0.6),
+                      size: 28,
+                    ),
+                    loadingBuilder: (context, child, progress) =>
+                        progress == null
+                        ? child
+                        : Icon(
+                            resourceTypeIcon(type ?? ''),
+                            color: tint.withValues(alpha: 0.35),
+                            size: 28,
+                          ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -648,7 +724,11 @@ class ResourceCard extends StatelessWidget {
                               Colors.transparent,
                               BlendMode.dst,
                             ),
-                      child: NetImage(url: resource.image, type: resource.type),
+                      child: NetImage(
+                        url: resource.image,
+                        type: resource.type,
+                        glow: light,
+                      ),
                     ),
                     DecoratedBox(
                       decoration: BoxDecoration(

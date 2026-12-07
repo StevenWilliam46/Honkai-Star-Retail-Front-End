@@ -77,6 +77,18 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  /// Changes the display name. Returns an error message, or null on success.
+  Future<String?> updateName(String name) async {
+    try {
+      final data = await api.patch('/auth/me', {'name': name});
+      _currentUser = User.fromJson(data['user'], token: _currentUser?.token);
+      notifyListeners();
+      return null;
+    } catch (e) {
+      return _msg(e);
+    }
+  }
+
   void logout() {
     _currentUser = null;
     api.token = null;

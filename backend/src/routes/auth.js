@@ -62,4 +62,14 @@ router.get('/me', requireAuth, (req, res) => {
   res.json({ user: publicUser(req.user) });
 });
 
+// PATCH /api/auth/me  { name }  -> update the signed-in user's display name
+router.patch('/me', requireAuth, (req, res) => {
+  const name = String(req.body?.name ?? '').trim();
+  if (name.length < 3) throw new HttpError(400, 'Name must be at least 3 characters.');
+  if (name.length > 40) throw new HttpError(400, 'Name must be at most 40 characters.');
+  req.user.name = name;
+  db.save();
+  res.json({ user: publicUser(req.user) });
+});
+
 module.exports = router;

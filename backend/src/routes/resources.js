@@ -2,6 +2,7 @@ const express = require('express');
 const db = require('../db');
 const { HttpError } = require('../errors');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
+const { TYPE_IMAGES } = require('../seed');
 
 const router = express.Router();
 
@@ -46,7 +47,9 @@ function validate(body, { partial = false } = {}) {
   }
   if (has('image') || !partial) {
     const image = String(body.image ?? '').trim();
-    out.image = image || `https://picsum.photos/seed/${Date.now()}/600/450`;
+    // No image given: use the in-game icon for the product's type.
+    const type = out.type ?? body.type;
+    out.image = image || TYPE_IMAGES[type] || TYPE_IMAGES['Stellar Jade'];
   }
   return out;
 }

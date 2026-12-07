@@ -237,7 +237,12 @@ class _FeaturedBanner extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              NetImage(url: resource.image, type: resource.type),
+              NetImage(
+                url: resource.image,
+                type: resource.type,
+                glow: AppTheme.rarity5,
+                alignment: Alignment.centerRight,
+              ),
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -386,7 +391,7 @@ class _ProductSheetState extends State<_ProductSheet> {
                         ),
                       ),
                     ),
-                    child: NetImage(url: r.image, type: r.type),
+                    child: NetImage(url: r.image, type: r.type, glow: light),
                   ),
                   DecoratedBox(
                     decoration: BoxDecoration(

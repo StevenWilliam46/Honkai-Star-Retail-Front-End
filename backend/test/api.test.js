@@ -123,3 +123,33 @@ test('checkout deducts stock, cancel restores it', async () => {
   assert.equal(stats.status, 200);
   assert.equal(stats.body.totalOrders, 1);
 });
+
+test('user can change their display name', async () => {
+  const token = await login('user@honkai.com', 'User1234!');
+  const bad = await call('PATCH', '/auth/me', { name: 'ab' }, token);
+  assert.equal(bad.status, 400);
+
+  const r = await call('PATCH', '/auth/me', { name: '  Stelle  ' }, token);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.user.name, 'Stelle');
+  const me = await call('GET', '/auth/me', null, token);
+  assert.equal(me.body.user.name, 'Stelle');
+
+  const anon = await call('PATCH', '/auth/me', { name: 'Nobody' });
+  assert.equal(anon.status, 401);
+});
+
+test('seed products use in-game icons, and a new product without an image gets its type icon', async () => {
+  const list = await call('GET', '/resources');
+  assert.ok(list.body.resources.every((r) => r.image.includes('/StarRailRes/')));
+
+  const admin = await login('admin@honkai.com', 'Admin123!');
+  const r = await call(
+    'POST',
+    '/resources',
+    { name: 'Credit Stack', type: 'Credits', description: 'Ten thousand credits.', stock: 1, price: 1000 },
+    admin,
+  );
+  assert.equal(r.status, 201);
+  assert.match(r.body.resource.image, /icon\/item\/2\.png$/);
+});

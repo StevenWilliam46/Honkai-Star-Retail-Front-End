@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const { dbFile } = require('./config');
-const { buildSeed } = require('./seed');
+const { buildSeed, migrateResources } = require('./seed');
 
 let state = null;
 
@@ -12,6 +12,7 @@ function load() {
   if (state) return state;
   if (fs.existsSync(dbFile)) {
     state = JSON.parse(fs.readFileSync(dbFile, 'utf8'));
+    if (migrateResources(state)) save();
   } else {
     state = buildSeed();
     save();
