@@ -119,7 +119,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   color: AppTheme.rarity4,
                 ),
                 _StatCard(
-                  label: 'Low stock (â‰¤5)',
+                  label: 'Low stock (≤5)',
                   value: '$lowStock',
                   sub: '${stats?.totalUsers ?? 0} customers',
                   icon: Icons.warning_amber_rounded,
