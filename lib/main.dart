@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'routes/app_routes.dart';
-import 'screens/admin_menu.dart';
+import 'screens/admin/admin_menu.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'services/services.dart';

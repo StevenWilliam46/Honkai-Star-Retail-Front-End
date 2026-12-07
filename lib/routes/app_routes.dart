@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../Admin/admin_Dashboard.dart';
-import '../Admin/AdminResource_form.dart';
-import '../screens/admin_menu.dart';
+import '../screens/admin/admin_dashboard.dart';
+import '../screens/admin/admin_resource_form.dart';
+import '../screens/admin/admin_menu.dart';
 import '../screens/cart_screen.dart';
 import '../screens/catalog_screen.dart';
 import '../screens/home_screen.dart';

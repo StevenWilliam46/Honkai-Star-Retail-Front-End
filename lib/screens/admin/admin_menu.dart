@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../Admin/admin_Dashboard.dart';
-import '../Admin/admin_orders.dart';
-import '../services/services.dart';
-import '../widgets/widgets.dart';
-import 'profile_screen.dart';
+import 'admin_dashboard.dart';
+import 'admin_orders.dart';
+import '../../services/services.dart';
+import '../../widgets/widgets.dart';
+import '../profile_screen.dart';
 
 class AdminMenuScreen extends StatefulWidget {
   const AdminMenuScreen({super.key});

@@ -37,6 +37,7 @@ Protected endpoints need the header `Authorization: Bearer <token>`.
 | POST   | /api/auth/register           | public | `{name, email, password}` → `{token, user}` |
 | POST   | /api/auth/login              | public | `{email, password}` → `{token, user}` |
 | GET    | /api/auth/me                 | user   | user from the token |
+| PATCH  | /api/auth/me                 | user   | change display name `{name}` |
 | GET    | /api/resources?type=&q=      | public | list products (filter by type / search) |
 | GET    | /api/resources/types         | public | list product types |
 | GET    | /api/resources/:id           | public | product details |

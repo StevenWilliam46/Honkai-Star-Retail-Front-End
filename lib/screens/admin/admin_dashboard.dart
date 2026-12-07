@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../services/services.dart';
-import '../theme/app_theme.dart';
-import '../widgets/widgets.dart';
-import 'AdminResource_form.dart';
+import '../../services/services.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/widgets.dart';
+import 'admin_resource_form.dart';
 
 /// Admin dashboard: shop stats + product management.
 class AdminDashboardScreen extends StatefulWidget {
@@ -119,7 +119,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   color: AppTheme.rarity4,
                 ),
                 _StatCard(
-                  label: 'Low stock (≤5)',
+                  label: 'Low stock (â‰¤5)',
                   value: '$lowStock',
                   sub: '${stats?.totalUsers ?? 0} customers',
                   icon: Icons.warning_amber_rounded,

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../screens/purchase_screen.dart' show OrderCard;
-import '../services/services.dart';
-import '../theme/app_theme.dart';
-import '../widgets/widgets.dart';
+import '../purchase_screen.dart' show OrderCard;
+import '../../services/services.dart';
+import '../../theme/app_theme.dart';
+import '../../widgets/widgets.dart';
 
 /// Admin: monitor all orders and update their status.
 class AdminOrdersScreen extends StatefulWidget {
