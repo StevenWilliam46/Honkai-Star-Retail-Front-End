@@ -231,33 +231,37 @@ class GradientButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !isLoading;
 
-    final (Gradient? gradient, Color? fill, Color fg, BorderSide side) =
-        switch (style) {
-          HsrButtonStyle.cream => (
-            AppTheme.creamGradient,
-            null,
-            AppTheme.ink,
-            BorderSide.none,
-          ),
-          HsrButtonStyle.gold => (
-            AppTheme.primaryGradient,
-            null,
-            AppTheme.ink,
-            BorderSide.none,
-          ),
-          HsrButtonStyle.ghost => (
-            null,
-            const Color(0x14FFFFFF),
-            AppTheme.textPrimary,
-            const BorderSide(color: AppTheme.cardBorder),
-          ),
-          HsrButtonStyle.danger => (
-            null,
-            AppTheme.error.withValues(alpha: 0.12),
-            AppTheme.error,
-            BorderSide(color: AppTheme.error.withValues(alpha: 0.6)),
-          ),
-        };
+    final (
+      Gradient? gradient,
+      Color? fill,
+      Color fg,
+      BorderSide side,
+    ) = switch (style) {
+      HsrButtonStyle.cream => (
+        AppTheme.creamGradient,
+        null,
+        AppTheme.ink,
+        BorderSide.none,
+      ),
+      HsrButtonStyle.gold => (
+        AppTheme.primaryGradient,
+        null,
+        AppTheme.ink,
+        BorderSide.none,
+      ),
+      HsrButtonStyle.ghost => (
+        null,
+        const Color(0x14FFFFFF),
+        AppTheme.textPrimary,
+        const BorderSide(color: AppTheme.cardBorder),
+      ),
+      HsrButtonStyle.danger => (
+        null,
+        AppTheme.error.withValues(alpha: 0.12),
+        AppTheme.error,
+        BorderSide(color: AppTheme.error.withValues(alpha: 0.6)),
+      ),
+    };
 
     return Opacity(
       opacity: enabled || isLoading ? 1 : 0.45,
@@ -816,7 +820,9 @@ class ResourceCard extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                out ? 'Out of stock' : 'Stock ${resource.stock}',
+                                out
+                                    ? 'Out of stock'
+                                    : 'Stock ${resource.stock}',
                                 style: AppTheme.caption.copyWith(
                                   color: out
                                       ? AppTheme.error
@@ -1365,10 +1371,7 @@ class HsrBottomNav extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            AppTheme.bgNavy.withValues(alpha: 0.92),
-            AppTheme.bgDeep,
-          ],
+          colors: [AppTheme.bgNavy.withValues(alpha: 0.92), AppTheme.bgDeep],
         ),
         border: Border(
           top: BorderSide(color: AppTheme.gold.withValues(alpha: 0.25)),

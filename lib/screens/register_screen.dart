@@ -139,7 +139,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 const SizedBox(height: 14),
                                 CustomTextField(
                                   label: 'Password',
-                                  hint: 'Min. 8 chars, an uppercase letter & a number',
+                                  hint:
+                                      'Min. 8 chars, an uppercase letter & a number',
                                   controller: _passwordCtrl,
                                   prefixIcon: Icons.lock_outline_rounded,
                                   obscureText: true,

@@ -57,7 +57,9 @@ class _AdminResourceFormScreenState extends State<AdminResourceFormScreen> {
   /// Live preview from the form fields.
   Resource get _draft => Resource(
     id: widget.resource?.id ?? '',
-    name: _nameCtrl.text.trim().isEmpty ? 'Product name' : _nameCtrl.text.trim(),
+    name: _nameCtrl.text.trim().isEmpty
+        ? 'Product name'
+        : _nameCtrl.text.trim(),
     type: _selectedType,
     description: _descCtrl.text.trim(),
     stock: int.tryParse(_stockCtrl.text.trim()) ?? 0,
@@ -84,10 +86,7 @@ class _AdminResourceFormScreenState extends State<AdminResourceFormScreen> {
       setState(() => _error = err);
       return;
     }
-    showHsrSnack(
-      context,
-      _isEditing ? 'Product updated' : 'Product added',
-    );
+    showHsrSnack(context, _isEditing ? 'Product updated' : 'Product added');
     Navigator.pop(context);
   }
 

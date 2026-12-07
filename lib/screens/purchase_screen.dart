@@ -135,7 +135,9 @@ class _PurchaseScreenState extends State<PurchaseScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Cancel this order?'),
-        content: Text('Order ${o.id} will be cancelled and its stock restored.'),
+        content: Text(
+          'Order ${o.id} will be cancelled and its stock restored.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -196,8 +198,18 @@ class _StatusCounter extends StatelessWidget {
 
 String formatDate(DateTime d) {
   const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
   final l = d.toLocal();
   final hh = l.hour.toString().padLeft(2, '0');
@@ -302,10 +314,7 @@ class OrderCard extends StatelessWidget {
             const SizedBox(height: 6),
             Row(
               children: [
-                Text(
-                  'Tax ${formatRupiah(order.tax)}',
-                  style: AppTheme.caption,
-                ),
+                Text('Tax ${formatRupiah(order.tax)}', style: AppTheme.caption),
                 const Spacer(),
                 ?trailing,
               ],

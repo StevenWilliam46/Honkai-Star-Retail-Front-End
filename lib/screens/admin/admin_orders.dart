@@ -126,11 +126,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
               )
             else
               for (final o in orders) ...[
-                OrderCard(
-                  order: o,
-                  showCustomer: true,
-                  trailing: _actions(o),
-                ),
+                OrderCard(order: o, showCustomer: true, trailing: _actions(o)),
                 const SizedBox(height: 12),
               ],
           ],

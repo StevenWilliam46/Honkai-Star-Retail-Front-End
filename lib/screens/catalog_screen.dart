@@ -65,7 +65,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
               sliver: SliverToBoxAdapter(
                 child: PageTitle(
-                  eyebrow: 'Hello, ${user?.name.split(' ').first ?? 'Trailblazer'}',
+                  eyebrow:
+                      'Hello, ${user?.name.split(' ').first ?? 'Trailblazer'}',
                   title: 'Supply Shop',
                   trailing: HsrIconButton(
                     icon: Icons.shopping_bag_outlined,

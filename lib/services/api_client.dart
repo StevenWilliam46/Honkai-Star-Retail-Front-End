@@ -62,7 +62,9 @@ class ApiClient {
           .timeout(const Duration(seconds: 15));
       res = await http.Response.fromStream(streamed);
     } on TimeoutException {
-      throw ApiException('The server is not responding. Please try again shortly.');
+      throw ApiException(
+        'The server is not responding. Please try again shortly.',
+      );
     } catch (_) {
       throw ApiException(
         'Cannot connect to the server ($baseUrl). '

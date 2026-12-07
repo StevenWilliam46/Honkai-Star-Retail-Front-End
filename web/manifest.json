@@ -1,11 +1,11 @@
 {
-    "name": "flutteapplication",
-    "short_name": "flutteapplication",
+    "name": "Honkai Star Retail",
+    "short_name": "HSR Retail",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "A Honkai: Star Rail themed in-game item shop.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

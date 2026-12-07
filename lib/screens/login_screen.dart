@@ -53,7 +53,9 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     if (_loginType == LoginType.user && auth.isAdmin) {
       auth.logout();
-      setState(() => _errorMessage = 'Admin accounts must sign in from the Admin tab.');
+      setState(
+        () => _errorMessage = 'Admin accounts must sign in from the Admin tab.',
+      );
       return;
     }
     // AuthGate switches to the main screen automatically.
@@ -379,10 +381,7 @@ class _DemoCredentials extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Row(
             children: [
-              SizedBox(
-                width: 56,
-                child: Text(role, style: AppTheme.caption),
-              ),
+              SizedBox(width: 56, child: Text(role, style: AppTheme.caption)),
               Expanded(
                 child: Text(
                   '$email  ·  $pw',

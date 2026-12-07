@@ -218,7 +218,12 @@ class _CartTile extends StatelessWidget {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
-              child: NetImage(url: r.image, type: r.type, width: 76, height: 76),
+              child: NetImage(
+                url: r.image,
+                type: r.type,
+                width: 76,
+                height: 76,
+              ),
             ),
           ),
           const SizedBox(width: 12),

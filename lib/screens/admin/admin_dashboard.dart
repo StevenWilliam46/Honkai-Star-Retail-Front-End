@@ -230,7 +230,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete this product?'),
-        content: Text('"${r.name}" will be permanently removed from the catalog.'),
+        content: Text(
+          '"${r.name}" will be permanently removed from the catalog.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -410,7 +412,12 @@ class _AdminResourceTile extends StatelessWidget {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
-              child: NetImage(url: r.image, type: r.type, width: 62, height: 62),
+              child: NetImage(
+                url: r.image,
+                type: r.type,
+                width: 62,
+                height: 62,
+              ),
             ),
           ),
           const SizedBox(width: 12),

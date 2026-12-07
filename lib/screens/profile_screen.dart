@@ -184,10 +184,7 @@ class ProfileScreen extends StatelessWidget {
       ),
       const SizedBox(height: 12),
       if (recent.isEmpty)
-        _EmptyPanel(
-          icon: Icons.receipt_long_rounded,
-          message: 'No orders yet.',
-        )
+        _EmptyPanel(icon: Icons.receipt_long_rounded, message: 'No orders yet.')
       else
         for (final o in recent.take(3)) ...[
           _RecentOrderTile(
@@ -330,11 +327,7 @@ class _PassengerCard extends StatelessWidget {
                 ),
               ),
             ),
-            Positioned(
-              right: -60,
-              top: -70,
-              child: _OrbitRings(color: accent),
-            ),
+            Positioned(right: -60, top: -70, child: _OrbitRings(color: accent)),
             Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
@@ -671,7 +664,9 @@ class _LevelProgress extends StatelessWidget {
                   decoration: ShapeDecoration(
                     gradient: AppTheme.primaryGradient,
                     shape: const StadiumBorder(),
-                    shadows: [AppTheme.glow(AppTheme.gold, alpha: 0.5, blur: 8)],
+                    shadows: [
+                      AppTheme.glow(AppTheme.gold, alpha: 0.5, blur: 8),
+                    ],
                   ),
                 ),
               ),

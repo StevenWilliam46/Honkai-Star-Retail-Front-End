@@ -134,7 +134,10 @@ class AppTheme {
     offset: Offset(0, 10),
   );
   static BoxShadow glow(Color c, {double alpha = 0.35, double blur = 18}) =>
-      BoxShadow(color: c.withValues(alpha: alpha), blurRadius: blur);
+      BoxShadow(
+        color: c.withValues(alpha: alpha),
+        blurRadius: blur,
+      );
 
   // ---------- Typography ----------
   static const TextStyle display = TextStyle(
@@ -253,7 +256,10 @@ class AppTheme {
         prefixIconColor: gold,
         suffixIconColor: textSecondary,
         errorStyle: const TextStyle(color: error),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
         border: border(lineSoft),
         enabledBorder: border(lineSoft),
         focusedBorder: border(gold, 1.4),
